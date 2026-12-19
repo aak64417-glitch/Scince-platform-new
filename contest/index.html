@@ -137,6 +137,7 @@ footer.foot{text-align:center;color:#7f9cc0;font-size:13px;margin:26px 0 8px}
     <h2>🔎 المسابقات المتاحة الآن</h2>
     <div class="desc">اختر المسابقة التي طلبها معلمك.</div>
     <div class="chips" id="gradeChips"></div>
+    <div id="lobbyTools" class="hidden"><div class="chips" id="termChips"></div><div class="field"><input id="lobbySearch" type="search" placeholder="ابحث باسم الدرس" aria-label="ابحث باسم الدرس"></div></div>
     <div class="grid" id="compGrid"></div>
     <div id="lobbyEmpty" class="notice hidden">لا توجد مسابقات مفتوحة حاليًا. راجع معلمك.</div>
   </section>
@@ -231,12 +232,23 @@ async function boot(){
     }
   }catch(e){screen('lobby');show('lobbyEmpty');$('lobbyEmpty').textContent='⚠️ '+e.message}
 }
-function renderLobby(g=''){
-  screen('lobby');
+const TERM=c=>/الفصل الدراسي الأول/.test(c.subtitle||'')?'1':/الفصل الدراسي الثاني/.test(c.subtitle||'')?'2':'';
+let LT='',LQ='',LG;
+function renderLobby(g=C.qs.get('g')||''){
+  LG=g;
+  if($('lobby').classList.contains('hidden'))screen('lobby');
   const grades=[...new Set(S.comps.flatMap(c=>c.grades||[]))].sort();
   $('gradeChips').innerHTML=grades.length>1?[`<span class="chip ${g===''?'on':''}" data-g="">الكل</span>`,...grades.map(x=>`<span class="chip ${String(g)===String(x)?'on':''}" data-g="${x}">${C.gradeName(x)}</span>`)].join(''):'';
   $('gradeChips').querySelectorAll('.chip').forEach(ch=>ch.onclick=()=>renderLobby(ch.dataset.g));
-  const list=S.comps.filter(c=>!g||(c.grades||[]).map(String).includes(String(g)));
+  const inG=S.comps.filter(c=>!g||(c.grades||[]).map(String).includes(String(g)));
+  const terms=[...new Set(inG.map(TERM))].filter(Boolean).sort();if(LT&&!terms.includes(LT))LT='';
+  show('lobbyTools',inG.length>6||terms.length>1);
+  $('termChips').innerHTML=terms.length>1?[['','الفصلان'],['1','الفصل الدراسي الأول'],['2','الفصل الدراسي الثاني']].map(([v,t])=>`<span class="chip ${LT===v?'on':''}" data-t="${v}">${t}</span>`).join(''):'';
+  $('termChips').querySelectorAll('.chip').forEach(ch=>ch.onclick=()=>{LT=ch.dataset.t;renderLobby(g)});
+  $('lobbySearch').oninput=()=>{LQ=$('lobbySearch').value;renderLobby(g)};
+  const nq=C.normName(LQ),NO=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر','الحادي عشر','الثاني عشر','الثالث عشر'];
+  const key=c=>{const m=(c.subtitle||'').match(/• الفصل ([^:]+):/);return (Math.min(...(c.grades||[9])))*1000+(TERM(c)||9)*100+(m?NO.indexOf(m[1].trim())+1:0)};
+  const list=inG.filter(c=>(!LT||TERM(c)===LT)&&(!nq||C.normName(c.title+' '+(c.subtitle||'')).includes(nq))).sort((a,b)=>key(a)-key(b));
   $('compGrid').innerHTML=list.map((c,i)=>`<div class="comp" data-i="${S.comps.indexOf(c)}"><h3>${C.esc(c.title)}</h3><div class="muted">${C.esc(c.subtitle||'')}</div><div class="meta"><span class="tag gold">${C.esc(C.gradesLabel(c.grades))}</span><span class="tag">${c.caseCount===1?'نشاط واحد':c.caseCount===2?'نشاطان':c.caseCount<=10?c.caseCount+' أنشطة':c.caseCount+' نشاطًا'}</span>${c.timeLimitMin?`<span class="tag">⏱ ${c.timeLimitMin} دقيقة</span>`:''}<span class="tag">${C.esc(C.MODES[c.mode]||'')}</span></div></div>`).join('');
   $('compGrid').querySelectorAll('.comp').forEach(el=>el.onclick=()=>openJoin(S.comps[+el.dataset.i],S.comps.length>1));
   show('lobbyEmpty',!list.length);
@@ -267,7 +279,7 @@ function openJoin(comp,canBack){
     $('pickGrid').querySelectorAll('.pick-item').forEach(el=>el.onclick=()=>{S.chosen=+el.dataset.no;$('pickGrid').querySelectorAll('.pick-item').forEach(x=>x.classList.toggle('on',x===el))});
     C.hydrateImages($('pickGrid'));
   }
-  show('backLobby',!!canBack);$('backLobby').onclick=()=>renderLobby();
+  show('backLobby',!!canBack);$('backLobby').onclick=()=>renderLobby(LG);
   // استئناف مسودة
   const d=loadDraft();
   if(d&&d.profile){

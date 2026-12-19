@@ -53,6 +53,13 @@ table.t{width:100%;border-collapse:collapse;min-width:900px}
 .ans{background:#0b1f3a;border:1px solid #294e75;border-radius:10px;padding:9px 11px;margin:6px 0;line-height:1.8}.ans.ok{border-right:5px solid var(--teal)}.ans.bad{border-right:5px solid var(--red)}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f2f22;border:1px solid #2cb88a;color:#c9ffe6;padding:12px 18px;border-radius:12px;z-index:90;font-weight:900;box-shadow:0 10px 30px #0008;max-width:90vw}
 .toast.err{background:#3a1218;border-color:#e0606b;color:#ffd5d9}
+/* library */
+.lib-tabs{display:flex;gap:8px;flex-wrap:wrap}.lib-sep{width:1px;background:var(--line);margin:0 6px}
+.lib-opt{margin-top:12px;background:#0b1f3a;border:1px solid var(--line);border-radius:12px;padding:12px}.lib-opt summary{cursor:pointer;font-weight:900}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px;margin-top:12px}
+.lib-l{background:#0c2140;border:2px solid #33669a;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;justify-content:space-between}.lib-l.on{border-color:var(--gold);background:#1a3a63}
+.lib-pick{display:grid;grid-template-columns:24px 96px 1fr;gap:10px;align-items:center;cursor:pointer}.lib-pick input{width:22px;height:22px;accent-color:#e5ae3d}.lib-pick img{width:96px;height:66px;object-fit:cover;border-radius:9px;background:#16345c}.lib-pick b{display:block;font-size:17px;line-height:1.5}
+.lib-bar{position:sticky;bottom:8px;z-index:5;box-shadow:0 -6px 24px #0008}
 /* editor */
 .case-ed{background:#0c2140;border:1px solid #33669a;border-radius:14px;padding:12px;margin:12px 0}
 .case-ed>summary{cursor:pointer;font-size:18px;font-weight:900;color:#ffd56b;list-style:none}
@@ -115,19 +122,20 @@ iframe.preview{width:100%;height:78vh;border:1px solid var(--line);border-radius
         <div class="metric"><span>مسابقات هذا العام</span><b id="kComps">0</b></div>
         <div class="metric"><span>مشاركات هذا العام</span><b id="kRes">0</b></div>
       </div>
-      <div class="card"><div class="row" style="justify-content:space-between"><h2>مسابقات العام الحالي</h2><div class="row"><button class="btn gold" onclick="newComp()">➕ مسابقة جديدة</button><button class="btn" onclick="refresh()">🔄 تحديث</button></div></div>
-        <div class="comp-cards" id="homeCards"></div><div class="empty hidden" id="homeEmpty">لا توجد مسابقات لهذا العام بعد. ابدأ بمسابقة جديدة أو من القالب الجاهز.</div></div>
+      <div class="card"><div class="row" style="justify-content:space-between"><h2>مسابقات العام الحالي</h2><div class="row"><button class="btn gold" onclick="LIB.open()">📚 أنشطة جميع الدروس</button><button class="btn" onclick="newComp()">➕ مسابقة جديدة</button><button class="btn" onclick="refresh()">🔄 تحديث</button></div></div>
+        <div class="comp-cards" id="homeCards"></div><div class="empty hidden" id="homeEmpty">لا توجد مسابقات لهذا العام بعد. ابدأ من «أنشطة جميع الدروس» أو أنشئ مسابقة جديدة.</div></div>
     </section>
 
     <!-- المسابقات -->
     <section data-pane="comps" class="hidden">
       <div id="compList">
         <div class="card"><div class="row" style="justify-content:space-between"><h2>جميع المسابقات</h2>
-          <div class="row"><button class="btn gold" onclick="newComp()">➕ مسابقة جديدة</button><button class="btn teal" onclick="fromTemplate()">📦 المسابقات الجاهزة</button><label class="btn">📂 استيراد ملف مسابقة<input type="file" accept=".json" hidden onchange="importCompFile(this)"></label></div></div>
-          <div class="row" style="margin:10px 0"><label class="small">العام:</label><select id="clYear" style="width:auto"></select></div>
+          <div class="row"><button class="btn gold" onclick="LIB.open()">📚 أنشطة جميع الدروس</button><button class="btn teal" onclick="fromTemplate()">📦 المسابقات الجاهزة</button><button class="btn" onclick="newComp()">➕ مسابقة جديدة</button><label class="btn">📂 استيراد ملف مسابقة<input type="file" accept=".json" hidden onchange="importCompFile(this)"></label></div></div>
+          <div class="row" style="margin:10px 0"><label class="small">العام:</label><select id="clYear" style="width:auto"></select><select id="clGrade" style="width:auto" aria-label="الصف"><option value="">كل الصفوف</option><option value="1">أول متوسط</option><option value="2">ثاني متوسط</option><option value="3">ثالث متوسط</option></select><select id="clStatus" style="width:auto" aria-label="الحالة"><option value="">كل الحالات</option><option value="open">مفتوحة</option><option value="draft">مسودة</option><option value="closed">مغلقة</option></select><input type="text" id="clSearch" placeholder="ابحث باسم الدرس أو المسابقة" style="width:auto;flex:1;min-width:180px"></div>
           <div class="tablewrap"><table class="t"><thead><tr><th>العام</th><th>المسابقة</th><th>الصفوف</th><th>طريقة التوزيع</th><th>الأنشطة</th><th>المشاركات</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="clBody"></tbody></table></div>
         </div>
       </div>
+      <div id="library" class="hidden"></div>
       <div id="editor" class="hidden"></div>
     </section>
 
@@ -299,7 +307,7 @@ async function refresh(){
   A.settings=j.settings;A.comps=j.comps;A.years=j.years||{};A.total=j.totalResults;A.roster=j.roster||{classes:[],rosters:{}};
   $('hYear').textContent='العام الدراسي '+curYear()+'هـ';$('hSchool').textContent=A.settings.schoolName||'';
   C.resolveImage(A.settings.logo).then(s=>{if(s){$('hLogo').src=s;$('sLogoPrev').src=s}}).catch(()=>{});
-  renderHome();renderCompList();fillYearSelects();fillSettings();renderRoster();
+  renderHome();fillYearSelects();renderCompList();if(window.LIB)LIB.render();fillSettings();renderRoster();
 }
 function allYears(){return [...new Set([curYear(),...Object.keys(A.years),...A.comps.map(c=>c.year)])].filter(Boolean).sort().reverse()}
 function fillYearSelects(){
@@ -349,9 +357,9 @@ async function printPoster(id){
 }
 
 /* ================= قائمة المسابقات ================= */
-$('clYear').onchange=renderCompList;
+['clYear','clGrade','clStatus'].forEach(id=>$(id).onchange=renderCompList);$('clSearch').oninput=renderCompList;
 function renderCompList(){
-  const y=$('clYear').value;const list=A.comps.filter(c=>!y||c.year===y).sort((a,b)=>b.year.localeCompare(a.year)||COLL.compare(a.title,b.title));
+  const y=$('clYear').value;const fg=$('clGrade').value,fs=$('clStatus').value,fq=C.normName($('clSearch').value);const list=A.comps.filter(c=>(!y||c.year===y)&&(!fg||(c.grades||[]).map(String).includes(fg))&&(!fs||c.status===fs)&&(!fq||C.normName(c.title).includes(fq))).sort((a,b)=>b.year.localeCompare(a.year)||COLL.compare(a.title,b.title));
   $('clBody').innerHTML=list.map(c=>`<tr><td>${c.year}</td><td class="nm">${esc(c.title)}</td><td>${esc(C.gradesLabel(c.grades))}</td><td class="small">${esc(C.MODES[c.mode]||'')}</td><td>${c.caseCount}</td><td>${c.results}</td><td><span class="st ${c.status}">${ST[c.status]}</span></td>
   <td><div class="row" style="justify-content:center"><button class="btn sm" onclick="editComp('${c.id}')">✏️</button><button class="btn sm" title="نسخ" onclick="dupComp('${c.id}',this)">⧉</button><button class="btn sm" title="تصدير ملف" onclick="exportComp('${c.id}',this)">⬇️</button>${c.status!=='draft'?`<button class="btn sm gold" onclick="shareComp('${c.id}')">QR</button>`:''}${c.status==='open'?`<button class="btn sm danger" onclick="setStatus('${c.id}','closed',this)">إغلاق</button>`:`<button class="btn sm teal" onclick="setStatus('${c.id}','open',this)">فتح</button>`}<button class="btn sm danger" title="حذف" onclick="deleteComp('${c.id}')">🗑</button></div></td></tr>`).join('')||'<tr><td colspan="8" class="empty">لا توجد مسابقات.</td></tr>';
 }
@@ -387,7 +395,7 @@ function blankQuestion(){return{section:'',text:'',options:['',''],correct:0,poi
 function blankCase(n){return{title:'النشاط '+n,shortName:'',image:'',intro:'',questions:[blankQuestion()]}}
 function newComp(){showTab('comps');const rc=(A.roster&&A.roster.classes&&A.roster.classes.length)?JSON.parse(JSON.stringify(A.roster.classes)):null;openEditor({id:'',year:curYear(),status:'draft',config:{title:'',subtitle:'',description:'',grades:rc?[...new Set(rc.map(c=>c.g))].sort():[1],classes:rc||[1,2,3,4].map(s=>({n:s+'/1',g:1})),mode:'single',attempts:1,timeLimitMin:0,shuffleOptions:false,showReview:true,allowReflection:true,rosterAutocomplete:false,rosters:{},cases:[blankCase(1)]}})}
 async function editComp(id){showTab('comps');try{const c=await getFull(id,true);openEditor(JSON.parse(JSON.stringify(c)))}catch(e){toast('⚠️ '+e.message,true)}}
-function openEditor(c){E=c;E.config.rosters=E.config.rosters||{};$('compList').classList.add('hidden');$('editor').classList.remove('hidden');renderEditor();scrollTo({top:0})}
+function openEditor(c){E=c;$('library').classList.add('hidden');E.config.rosters=E.config.rosters||{};$('compList').classList.add('hidden');$('editor').classList.remove('hidden');renderEditor();scrollTo({top:0})}
 function closeEditor(){E=null;$('editor').classList.add('hidden');$('compList').classList.remove('hidden')}
 function classesOfGrade(g){return E.config.classes.filter(c=>c.g===g).map(c=>c.n).join('، ')}
 function renderEditor(){
@@ -815,5 +823,7 @@ async function importLegacy(){
 
 if($('lApi').value&&$('lKey').value)login();
 </script>
+<script src="bank/pick.js"></script>
+<script src="library.js"></script>
 </body>
 </html>
